@@ -1,0 +1,31 @@
+name: Execute product
+on:
+  workflow_dispatch:
+    inputs:
+      job_id: { required: true }
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install openhands-sdk openhands-tools
+      - id: auth
+        env:
+          SECRET: ${{ secrets.RUNNER_SECRET }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: |
+          python -c 'import hmac,os;print("token="+hmac.new(os.environ["SECRET"].encode(),os.environ["JOB_ID"].encode(),"sha256").hexdigest())' >> "$GITHUB_OUTPUT"
+      - run: python executor/run.py
+        env:
+          JOB_ID: ${{ inputs.job_id }}
+          JOB_TOKEN: ${{ steps.auth.outputs.token }}
+          SERVER_URL: ${{ vars.SERVER_URL }}
+          LLM_API_KEY: ${{ secrets.EXEC_LLM_KEY }}
+          TEST_LLM_API_KEY: ${{ secrets.TEST_LLM_KEY }}
+          EXEC_MODEL: ${{ vars.EXEC_MODEL }}
