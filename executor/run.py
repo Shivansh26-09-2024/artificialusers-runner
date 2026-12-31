@@ -57,6 +57,7 @@ def rerun():
             shutil.copy(f, d / rel)
     if not (d / "check.sh").exists():
         return ["Not run: no check script was produced."]
+    print(scrub((d / "check.sh").read_text()), flush=True)
     try:
         p = subprocess.run(["bash", "check.sh"], cwd=d, capture_output=True, text=True, timeout=600,
                            env={**os.environ, "HOME": str(d), "NONCE": secrets.token_hex(4)})
@@ -105,7 +106,7 @@ If the product is meant for AI agents, build a minimal agent (LLM model $EXEC_MO
 Write check.sh: self-contained (installs its own dependencies), uses $NONCE as unique test data, and prints one line per claim:
 CHECK PASS: <claim> or CHECK FAIL: <claim>: <reason>. PASS only from the product's real output.
 Write report.json: {{"positives":[],"negatives":[],"not_tested":[],"would_use":"","would_pay":""}}
-Each point is one short sentence with its evidence (command output or doc URL). Report the product's faults, not your own mistakes.""", 60)
+Each point is one short sentence with its evidence (command output or doc URL). Positives and negatives come ONLY from what you ran and observed, never from docs alone. Negatives are real failures, errors or confusing steps you hit; documented limits are not negatives. Missing test keys go in not_tested. Empty lists are correct if nothing qualifies. If the product separates users or tenants, test that one cannot read another's data.""", 60)
     rep = read("report.json")
     md = ["# Execution test", f"Site: {job['url']}", f"Goal: {job['goal']}", "",
           "## Checks, re-run from a clean folder (written by the agent)"] + [f"- {x}" for x in rerun()]
