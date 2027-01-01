@@ -1,3 +1,5 @@
+"""au-runner/executor/run.py"""
+
 """Product-neutral: plan from the docs, ask for a key if needed, execute, re-run the checks."""
 import json, os, re, secrets, shutil, subprocess, tempfile, time, urllib.request
 from pathlib import Path
@@ -8,9 +10,7 @@ from openhands.tools.file_editor import FileEditorTool
 BASE = f"{os.environ['SERVER_URL'].rstrip('/')}/api/runner/{os.environ['JOB_ID']}"
 TOKEN = os.environ.pop("JOB_TOKEN")
 LLM_KEY = os.environ.pop("LLM_API_KEY")
-REQUESTY_URL = "https://router.requesty.ai/v1"
-MODEL = os.environ.get("EXEC_MODEL") or "openai/nvidia/nemotron-3-super-120b-a12b"
-os.environ["OPENAI_BASE_URL"] = os.environ["OPENAI_API_BASE"] = REQUESTY_URL
+MODEL = os.environ.get("EXEC_MODEL") or "openrouter/nvidia/nemotron-3.5-super-vl:free"
 os.environ["EXEC_MODEL"] = MODEL
 SECRETS = [v for v in (LLM_KEY, TOKEN, os.environ.get("TEST_LLM_API_KEY")) if v]
 work = Path(tempfile.mkdtemp())
@@ -33,7 +33,7 @@ def api(path="", body=None):
             time.sleep(10)
 
 def agent(task, steps):
-    a = Agent(llm=LLM(model=MODEL, api_key=LLM_KEY, base_url=REQUESTY_URL),
+    a = Agent(llm=LLM(model=MODEL, api_key=LLM_KEY),
               tools=[Tool(name=TerminalTool.name), Tool(name=FileEditorTool.name)])
     conv = Conversation(agent=a, workspace=str(work), max_iteration_per_run=steps,
                         callbacks=[lambda e: print(scrub(str(e))[:1500], flush=True)])
