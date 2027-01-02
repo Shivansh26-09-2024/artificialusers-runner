@@ -143,6 +143,9 @@ def rerun():
 
 def main():
     job = api()
+    if job["goal"].startswith("[login] "):
+        import browse
+        return browse.run(job["url"], job["goal"][8:], api, ask_json, gather_docs, log)
     head = f"Product: {job['url']}\nUser's goal: {job['goal']}\n"
     log("reading docs")
     docs = gather_docs(job["url"])
